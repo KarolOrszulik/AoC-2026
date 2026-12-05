@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.10.0)
-project(day3 VERSION 0.1.0 LANGUAGES C CXX)
+project(day4 VERSION 0.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 26)
 set(CMAKE_CXX_STANDARD_REQUIRED true)
 
-add_executable(day3 main.cpp)
+add_executable(day4 main.cpp)
 
