@@ -189,34 +189,35 @@ TimesMap all_possible_times(ButtonList const& buttons, long n_steps, long start_
 }
 
 
+long sum_of_possible_times(TimesMap const& map)
+{
+    long result {};
+    for (auto [k, v] : map)
+    {
+        result += k;
+    }
+    return result;
+}
+
+
 int main()
 {
     auto buttons = load_data(std::ifstream {"../input.txt"});
 
-    // std::cout
-    //     << buttons[0]->transform(1) << " "
-    //     << buttons[1]->transform(2) << " "
-    //     << buttons[2]->transform(11) << " "
-    //     << buttons[3]->transform(102) << " "
-    //     << buttons[4]->transform(123) << " "
-    //     << buttons[5]->transform(123) << "\n";
+    long result_1 = sum_of_possible_times(all_possible_times(buttons, 3));
+    std::cout << result_1 << "\n";
 
-    // auto set_1 = all_possible_times(buttons, 3);
-    // auto result_1 = std::accumulate(set_1.begin(), set_1.end(), long {});
-
-    // std::cout << result_1 << "\n";
-
-    for (long depth = 3; depth <= 30; depth++)
+    long result_2 = 0;
+    for (long depth = 1; ; depth++)
     {
         auto map = all_possible_times(buttons, depth);
-        // auto result_2 = std::accumulate(set_2.begin(), set_2.end(), long {});
-        long result {};
-        for (auto [k, v] : map)
-        {
-            result += k;
-        }
+        long new_result = sum_of_possible_times(map);
 
-        std::cout << depth << (depth < 10 ? ":  " : ": ") << result << "\n";
+        if (new_result == result_2)
+            break;
+        
+        result_2 = new_result;
     }
 
+    std::cout << result_2 << std::endl;
 }
