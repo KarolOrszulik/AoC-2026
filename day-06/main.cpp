@@ -8,9 +8,13 @@
 #include <cmath>
 #include <ranges>
 
-struct Grid
+using Grid = std::vector<std::vector<long>>;
+using Coord = std::pair<long, long>;
+using CoordMap = std::unordered_map<long, Coord>;
+
+struct Wiring
 {
-    Grid(std::istream&& is)
+    Wiring(std::istream&& is)
     {
         for (std::string line; std::getline(is, line); )
         {
@@ -26,6 +30,11 @@ struct Grid
                 neighbors[to].insert(from);
             }
         }
+    }
+
+    long side_length() const
+    {
+        return std::sqrt(neighbors.size());
     }
 
     long get_center() const
@@ -57,10 +66,10 @@ struct Grid
         return it->first;
     }
 
-    std::vector<std::vector<long>> reconstruct_grid() const
+    Grid reconstruct_grid() const
     {
-        const long SIDE = std::sqrt(neighbors.size());
-        std::vector<std::vector<long>> grid(SIDE, std::vector<long>(SIDE));
+        const long SIDE = side_length();
+        Grid grid(SIDE, std::vector<long>(SIDE));
 
         std::unordered_set<long> corners, edges, interior;
 
@@ -123,19 +132,105 @@ struct Grid
         return grid;
     }
 
-private:
     std::unordered_map<long, std::unordered_set<long>> neighbors;
 };
 
+
+CoordMap grid_to_coords(Grid const& grid, std::unordered_set<long> const& filter)
+{
+    std::unordered_map<long, std::pair<long, long>> coords;
+    for (long y = 0; y < grid.size(); y++)
+    {
+        for (long x = 0; x < grid[y].size(); x++)
+        {
+            long value = grid[y][x];
+            if (filter.count(value))
+                coords[value] = std::pair {x, y};
+        }
+    }
+    return coords;
+}
+
+
+Grid rotate_cw(Grid const& grid)
+{
+    Grid new_grid = grid;
+    const long SIDE = grid.size();
+
+    for (long y = 0; y < grid.size(); y++)
+    {
+        for (long x = 0; x < grid[y].size(); x++)
+        {
+            new_grid[x][SIDE - y - 1] = grid[y][x];
+        }
+    }
+
+    return new_grid;
+}
+
+
+Grid transpose(Grid const& grid)
+{
+    Grid new_grid = grid;
+    const long SIDE = grid.size();
+
+    for (long y = 0; y < grid.size(); y++)
+    {
+        for (long x = 0; x < grid[y].size(); x++)
+        {
+            new_grid[x][y] = grid[y][x];
+        }
+    }
+
+    return new_grid;
+}
+
+
+std::pair<long, long> find_location(Grid const& grid, long target, Coord t1, Coord t2, Coord t3)
+{
+    std::vector<Grid> grids { grid };
+
+    for (int i = 0; i < 3; i++)
+    {
+        grids.push_back(rotate_cw(grids.back()));
+    }
+
+    grids.push_back(transpose(grid));
+
+    for (int i = 0; i < 3; i++)
+    {
+        grids.push_back(rotate_cw(grids.back()));
+    }
+
+
+    for (auto const& g : grids)
+    {
+        CoordMap cm = grid_to_coords(g, {1,2,3,target});
+
+        std::pair offset = {t1.first - cm[1].first, t1.second - cm[1].second};
+
+        std::pair o2 = {cm[2].first + offset.first, cm[2].second + offset.second};
+        std::pair o3 = {cm[3].first + offset.first, cm[3].second + offset.second};
+
+        if (o2 == t2 && o3 == t3)
+        {
+            std::pair ot = {cm[target].first + offset.first, cm[target].second + offset.second};
+            return ot;
+        }
+    }
+
+    return {-1, -1};
+}
+
+
 int main()
 {
-    Grid g(std::ifstream {"../test2.txt"});
+    Wiring g(std::ifstream {"../input.txt"});
 
-    long result_1 = g.get_center();
+    long  result_1 = g.get_center();
 
-    auto grid = g.reconstruct_grid();
+    // Coord result_2 = find_location(g.reconstruct_grid(), 7, {11,20}, {10,22}, {12,20});
+    Coord result_2 = find_location(g.reconstruct_grid(), 2026, {47,30}, {29,59}, {56,35});
 
-    long result_2 = 0;
-
-    std::cout << result_1 << '\n' << result_2 << std::endl;
+    std::cout << result_1 << '\n' << result_2.first << "," <<result_2.second << std::endl;
 }
