@@ -134,7 +134,7 @@ World load_data(std::istream&& is)
     auto& [map, solvers] = world;
 
     std::regex absolure_regex(R"(([A-Z]+) is at (\d+),(\d+))");
-    std::regex relative_regex(R"(([A-Z]+) is ([+-]\d+),([+-]\d+) from ([A-Z+]))");
+    std::regex relative_regex(R"(([A-Z]+) is ([+-]\d+),([+-]\d+) from ([A-Z]+))");
     std::regex between_regex(R"(([A-Z]+) is between ([A-Z]+) and ([A-Z]+))");
 
     std::smatch match;
@@ -207,7 +207,7 @@ Vec2 find_node(World& world, std::string const& key)
 
 int main()
 {
-    auto world = load_data(std::ifstream {"../test.txt"});
+    auto world = load_data(std::ifstream {"../input.txt"});
 
     auto result_1 = find_node(world, "SHOVEL");
 
