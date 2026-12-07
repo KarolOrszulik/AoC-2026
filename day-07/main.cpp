@@ -34,40 +34,31 @@ using LocationMap = std::unordered_map<std::string, Location>;
 
 struct Solver
 {
-    Solver(LocationMap& lm, std::string const& name)
-        : location(lm[name])
+    Solver(std::string const& name)
+        : name(name)
     {}
 
-    virtual void update_location() = 0;
+    virtual bool update_location(LocationMap& lm) = 0;
 
 protected:
-    Location& location;
-};
-
-
-struct Absolute : public Solver
-{
-    Absolute(LocationMap& lm, std::string const& name, Vec2 loc)
-        : Solver(lm, name)
-    {
-        location = loc;
-    }
-
-    void update_location() {}
+    std::string name;
 };
 
 
 struct Relative : public Solver
 {
-    Relative(LocationMap& lm, std::string const& name, Vec2 offset, std::string const& other_node)
-        : Solver(lm, name), offset(offset), other(lm[other_node])
+    Relative(std::string const& name, Vec2 offset, std::string const& other_name)
+        : Solver(name), offset(offset), other_name(other_name)
     {}
 
-    void update_location(LocationMap& map)
+    bool update_location(LocationMap& lm)
     {
+        Location& location = lm.at(name);
+        Location& other = lm.at(other_name);
+
         if (location.has_value() == other.has_value())
         {
-            return;
+            return false;
         }
 
         if (!location.has_value())
@@ -78,27 +69,33 @@ struct Relative : public Solver
         {
             other = location.value() - offset;
         }
+
+        return true;
     }
     
 private:
     Vec2 offset;
-    Location& other;
+    std::string other_name;
 };
 
 
 struct Between : public Solver
 {
-    Between(LocationMap& lm, std::string const& name, std::string const& other_a_name, std::string const& other_b_name)
-        : Solver(lm, name), other_a(lm[other_a_name]), other_b(lm[other_b_name])
+    Between(std::string const& name, std::string const& name_a, std::string const& name_b)
+        : Solver(name), name_a(name_a), name_b(name_b)
     {}
 
-    void update_location(LocationMap& map)
+    bool update_location(LocationMap& lm)
     {
+        Location& location = lm.at(name);
+        Location& other_a = lm.at(name_a);
+        Location& other_b = lm.at(name_b);
+
         long with_value = location.has_value() + other_a.has_value() + other_b.has_value();
 
-        if (with_value == 0 || with_value == 3)
+        if (with_value != 2)
         {
-            return;
+            return false;
         }
 
         if (!location.has_value())
@@ -115,16 +112,18 @@ struct Between : public Solver
             Vec2 diff = other_a.value() - location.value();
             other_b = location.value() - diff;
         }
+
+        return true;
     }
     
 private:
-    Location& other_a, other_b;
+    std::string name_a, name_b;
 };
 
 
 struct World
 {
-    LocationMap lm;
+    LocationMap map;
     std::vector<std::unique_ptr<Solver>> solvers;
 };
 
@@ -132,6 +131,7 @@ struct World
 World load_data(std::istream&& is)
 {
     World world;
+    auto& [map, solvers] = world;
 
     std::regex absolure_regex(R"(([A-Z]+) is at (\d+),(\d+))");
     std::regex relative_regex(R"(([A-Z]+) is ([+-]\d+),([+-]\d+) from ([A-Z+]))");
@@ -143,30 +143,41 @@ World load_data(std::istream&& is)
     {
         if (std::regex_match(line, match, absolure_regex))
         {
-            std::string node = match[1];
+            std::string name = match[1];
             long x = std::stol(match[2]);
             long y = std::stol(match[3]);
 
-            
+            map[name] = {x, y};
 
             continue;
         }
 
         if (std::regex_match(line, match, relative_regex))
         {
-            std::string node = match[1];
+            std::string name = match[1];
             long x = std::stol(match[2]);
             long y = std::stol(match[3]);
-            std::string ref_node = match[4];
+            std::string ref_name = match[4];
+
+            map[name];
+            map[ref_name];
+
+            solvers.push_back(std::unique_ptr<Solver>(new Relative(name, {x, y}, ref_name)));
 
             continue;
         }
 
         if (std::regex_match(line, match, between_regex))
         {
-            std::string node = match[1];
-            std::string ref_node_1 = match[2];
-            std::string ref_node_2 = match[3];
+            std::string name = match[1];
+            std::string ref_name_a = match[2];
+            std::string ref_name_b = match[3];
+
+            map[name];
+            map[ref_name_a];
+            map[ref_name_b];
+
+            solvers.push_back(std::unique_ptr<Solver>(new Between(name, ref_name_a, ref_name_b)));
 
             continue;
         }
@@ -175,12 +186,30 @@ World load_data(std::istream&& is)
     return world;
 }
 
+
+Vec2 find_node(World& world, std::string const& key)
+{
+    while (!world.map[key].has_value())
+    {
+        bool changed = false;
+        for (auto& s : world.solvers)
+        {
+            changed = s->update_location(world.map);
+        }
+
+        if (!changed)
+            break;
+    }
+
+    return world.map[key].value_or({-1, -1});
+}
+
+
 int main()
 {
-    auto data = load_data(std::ifstream {"../test.txt"});
+    auto world = load_data(std::ifstream {"../test.txt"});
 
-    long result_1 = 0;
-    long result_2 = 0;
+    auto result_1 = find_node(world, "SHOVEL");
 
-    std::cout << result_1 << "\n" << result_2 << std::endl;
+    std::cout << result_1.x << "," << result_1.y << std::endl;
 }
