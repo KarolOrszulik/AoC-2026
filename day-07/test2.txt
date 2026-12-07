@@ -1,0 +1,5 @@
+SHOVEL is +10,-20 from E
+E is between D and F
+D is at 0,0
+C is at 20,20
+C is +20,-30 from E
