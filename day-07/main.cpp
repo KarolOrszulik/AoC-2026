@@ -181,6 +181,8 @@ World load_data(std::istream&& is)
 
             continue;
         }
+
+        std::cerr << "Unmatched line: " << line << std::endl;
     }
 
     return world;
@@ -189,16 +191,15 @@ World load_data(std::istream&& is)
 
 Vec2 find_node(World& world, std::string const& key)
 {
-    while (!world.map[key].has_value())
+    bool changed = true;
+
+    while (!world.map[key].has_value() && changed)
     {
-        bool changed = false;
+        changed = false;
         for (auto& s : world.solvers)
         {
-            changed = s->update_location(world.map);
+            changed |= s->update_location(world.map);
         }
-
-        if (!changed)
-            break;
     }
 
     return world.map[key].value_or({-1, -1});
