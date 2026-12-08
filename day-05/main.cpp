@@ -5,7 +5,6 @@
 #include <regex>
 #include <numeric>
 #include <unordered_set>
-#include <unordered_map>
 
 struct Button
 {
@@ -162,41 +161,32 @@ ButtonList load_data(std::istream&& is)
     return buttons;
 }
 
-using TimesMap = std::unordered_map<long, long>;
+using TimeSet = std::unordered_set<long>;
 
-TimesMap all_possible_times(ButtonList const& buttons, long n_steps, long start_time = 0)
+TimeSet all_possible_times(ButtonList const& buttons, long start_time, long n_steps = std::numeric_limits<long>::max())
 {
-    TimesMap map { {start_time, n_steps} };
+    TimeSet set { start_time };
 
-    if (n_steps <= 0)
-        return map;
-
-    for (auto const& button : buttons)
+    for (long depth = 0; depth < n_steps; depth++)
     {
-        long new_time = button->transform(start_time);
-        
-        if (map.count(new_time) && map[new_time] >= n_steps)
-            continue;
-        
-        map[new_time] = n_steps;
-        TimesMap after_that = all_possible_times(buttons, n_steps - 1, new_time);
+        TimeSet new_set;
 
-        for (auto t : after_that)
-            map.insert(t);
+        for (long t : set)
+        {
+            for (auto& b : buttons)
+            {
+                new_set.insert(b->transform(t));
+            }
+        }
+
+        long prev_size = set.size();
+        set.insert(new_set.begin(), new_set.end());
+        
+        if (set.size() == prev_size)
+            break;
     }
 
-    return map;
-}
-
-
-long sum_of_possible_times(TimesMap const& map)
-{
-    long result {};
-    for (auto [k, v] : map)
-    {
-        result += k;
-    }
-    return result;
+    return set;
 }
 
 
@@ -204,20 +194,13 @@ int main()
 {
     auto buttons = load_data(std::ifstream {"../input.txt"});
 
-    long result_1 = sum_of_possible_times(all_possible_times(buttons, 3));
+    auto times_1 = all_possible_times(buttons, 0, 3);
+    long result_1 = std::accumulate(times_1.begin(), times_1.end(), long {});
+
     std::cout << result_1 << "\n";
 
-    long result_2 = 0;
-    for (long depth = 1; ; depth++)
-    {
-        auto map = all_possible_times(buttons, depth);
-        long new_result = sum_of_possible_times(map);
-
-        if (new_result == result_2)
-            break;
-        
-        result_2 = new_result;
-    }
+    auto times_2 = all_possible_times(buttons, 0);
+    long result_2 = std::accumulate(times_2.begin(), times_2.end(), long {});
 
     std::cout << result_2 << std::endl;
 }
