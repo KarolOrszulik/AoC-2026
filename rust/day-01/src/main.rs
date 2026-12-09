@@ -2,7 +2,8 @@ use std::collections::HashMap;
 use std::fs::File;
 use std::io::Read;
 
-fn load_data<T>(path: &str) -> Vec<T>
+
+fn load_data<T>(path: &str) -> Box<[T]>
     where T: std::str::FromStr
 {
 
@@ -19,10 +20,10 @@ fn load_data<T>(path: &str) -> Vec<T>
         }
     }
 
-    data
+    data.into_boxed_slice()
 }
 
-fn parse_frequencies(data: &Vec<i32>) -> HashMap<i32, usize> {
+fn parse_frequencies(data: &[i32]) -> HashMap<i32, usize> {
     let mut freqs = HashMap::new();
 
     for n in data {
@@ -32,8 +33,8 @@ fn parse_frequencies(data: &Vec<i32>) -> HashMap<i32, usize> {
     freqs
 }
 
-fn sort_frequencies(freqs: &HashMap<i32, usize>) -> Vec<(i32, usize)> {
-    let mut sorted: Vec<(i32, usize)> = freqs.iter().map(|(&k, &v)| (k, v)).collect();
+fn sort_frequencies(freqs: &HashMap<i32, usize>) -> Box<[(i32, usize)]> {
+    let mut sorted: Box<[(i32, usize)]> = freqs.iter().map(|(&k, &v)| (k, v)).collect();
 
     sorted.sort_unstable_by_key(|&(_, count)| std::cmp::Reverse(count));
 
