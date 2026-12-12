@@ -18,7 +18,7 @@ impl Button {
     fn transform(&self, num: i32) -> i32 {
         use Button::*;
 
-        match self {
+        let transformed = match self {
             Append(x) => num*10 + x,
             Multiply(x) => num * x,
             Divide(x) => num / x,
@@ -37,6 +37,12 @@ impl Button {
                     .unwrap()
             },
             Backspace => num / 10
+        };
+
+        if transformed <= 9999 {
+            transformed
+        } else {
+            num
         }
     }
 }
@@ -125,5 +131,11 @@ fn main() {
         .into_iter()
         .sum();
 
+    let sum_of_all_possible: i32 =
+        all_possible_times(&buttons, 0, i32::MAX)
+        .into_iter()
+        .sum();
+
     println!("{sum_of_times}");
+    println!("{sum_of_all_possible}");
 }
