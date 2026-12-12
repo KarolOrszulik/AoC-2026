@@ -1,6 +1,4 @@
 use regex::regex;
-use std::fs::File;
-use std::io::{BufRead, BufReader};
 use std::str::FromStr;
 
 enum Operation {
@@ -61,12 +59,10 @@ impl FromStr for Instruction {
             let sign = cap[1].parse::<char>().unwrap();
             let value = cap[2].parse().unwrap();
 
-            if sign == '<' {
-                Condition::Under(value)
-            } else if sign == '>' {
-                Condition::Over(value)
-            } else {
-                return Err(());
+            match sign {
+                '<' => Condition::Under(value),
+                '>' => Condition::Over(value),
+                _ => return Err(())
             }
         } else {
             Condition::Always
@@ -91,13 +87,11 @@ impl Instruction {
 
 fn main() {
     let init: i64 = 2026;
+    let input = std::fs::read_to_string("input.txt").unwrap();
 
-    let location =
-        BufReader::new(File::open("input.txt").unwrap())
+    let location = input
         .lines()
-        .filter_map(Result::ok)
-        .map(|s: String| Instruction::from_str(&s))
-        .filter_map(Result::ok)
+        .map(|line| line.parse::<Instruction>().unwrap())
         .fold(init, |acc, instr| instr.execute(acc));
 
     println!("{location}");
